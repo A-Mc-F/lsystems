@@ -13,7 +13,7 @@ class LSystem:
         self.axiom: list[Symbol] = []
 
         self.init_builder: LineSymbolBuilder = (
-            init_builder if init_builder is not None else LineSymbolBuilder(1)
+            init_builder if init_builder is not None else LineSymbolBuilder(2)
         )
         self.axiom = [self.init_builder]
 
@@ -220,8 +220,8 @@ class LineSymbol(Symbol):
             not self.rules
             or random.random() < 0.98
             or self.growth < 0.5
-            or self.growth > 0.8
-            or self.replaced
+            or self.growth > 0.9
+            # or self.replaced
         ):
             return [self]
         else:
@@ -258,12 +258,13 @@ class LineSymbolBuilder:
         self.colour_blue_tri = []
         self.rules = []  # Initialize rules
 
-        if level > 0:
-            builders = []
-            number_of_rules = random.randint(0, 4)
+        self.rules.append([[self], random.randint(1, 10)])
+        if level >= 0:
+            builders = [LineSymbolBuilder(level - 1)]
+            number_of_rules = random.randint(1, 3)
             print("Number of rules: ", number_of_rules)
             for _ in range(number_of_rules):
-                rule, builders = gen_rule(self, builders, level - 1, number_of_rules)
+                rule, _ = gen_rule(self, builders)
                 print("Rule: ", "".join(str(symbol) for symbol in rule))
                 rule_and_prob = [rule, random.randint(1, 10)]
                 self.rules.append(rule_and_prob)
@@ -277,7 +278,7 @@ class LineSymbolBuilder:
             return [low, mid, high]
 
         # Randomize attributes
-        max_angle = 45
+        max_angle = 60
         min_angle = -max_angle
         max_angle_range = 20
         angle_preference = 0.0
@@ -295,7 +296,7 @@ class LineSymbolBuilder:
         )[0]
 
         min_length = 5.0
-        max_length = 100.0
+        max_length = 50 + (10 * level)
         self.length_tri = _tri_range(min_length, max_length, 5.0)
 
         min_thickness = 2.0
@@ -381,8 +382,6 @@ class LineSymbolBuilder:
 def gen_rule(
     base_line_symbol: LineSymbolBuilder = None,
     available_builders: list[LineSymbolBuilder] = None,
-    level=0,
-    number_of_rules=5,
 ) -> list[Symbol]:
 
     available_builders = (
@@ -399,10 +398,10 @@ def gen_rule(
             direction = Direction.RIGHT
         return DirectionSymbol(direction), direction
 
-    num_of_characters = int(random.triangular(1, 15 - number_of_rules, 5))
+    num_of_characters = int(random.triangular(2, 7, 3))
 
-    branch_chance = random.uniform(0.1, 0.5)
-    angle_chance = random.uniform(0.1, 0.4)
+    branch_chance = random.uniform(0.2, 0.7)
+    angle_chance = random.uniform(0.2, 0.5)
 
     rule = []
 
@@ -419,7 +418,6 @@ def gen_rule(
             and type(last_symbol) is not DirectionSymbol
         ):
             # Branching
-
             if branch_openings == 0:
                 last_symbol = BranchSymbol(BranchState.OPEN)
                 rule.append(last_symbol)
@@ -466,10 +464,13 @@ def gen_rule(
                 builder = random.choice(available_builders)
                 rule.append(builder)
             else:
-                new_builder = LineSymbolBuilder(level)
-                available_builders.append(new_builder)
-                last_symbol = LineSymbol()
-                rule.append(new_builder)
+                # No new builders
+                pass
+
+                # new_builder = LineSymbolBuilder(level)
+                # available_builders.append(new_builder)
+                # last_symbol = LineSymbol()
+                # rule.append(new_builder)
 
     # Close off any open branches
     if branch_openings > 0:
